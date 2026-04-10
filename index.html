@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Monitoring Perangkat</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #1e1e2f; color: #fff; padding: 20px; }
+        h2 { text-align: center; color: #00d2ff; }
+        .container { display: flex; gap: 20px; justify-content: center; margin-top: 20px; }
+        .panel { background: #2a2a40; padding: 20px; border-radius: 10px; width: 45%; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .metric-box { background: #3a3a55; padding: 15px; margin: 10px 0; border-radius: 8px; font-size: 20px; font-weight: bold; text-align: center; }
+        .status { text-align: center; margin-bottom: 20px; font-weight: bold; }
+        .connected { color: #00ff88; }
+        .disconnected { color: #ff3366; }
+        button, input[type="checkbox"] { cursor: pointer; }
+        .btn-start { background: #00d2ff; border: none; padding: 10px 15px; color: #000; font-weight: bold; border-radius: 5px; width: 100%; margin-top: 10px;}
+        .btn-stop { background: #ff3366; border: none; padding: 10px 15px; color: #fff; font-weight: bold; border-radius: 5px; width: 100%; margin-top: 10px;}
+        label { display: inline-block; margin-right: 15px; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+    <h2>📊 Dashboard Monitoring Perangkat</h2>
+    <div class="status" id="connection-status" class="disconnected">Menghubungkan ke Broker...</div>
+
+    <div class="container">
+        <div class="panel">
+            <h3 style="color: #ff9900;">📡 Sensor Perangkat (Publisher)</h3>
+            <p style="font-size: 14px; color: #ccc;">Sensor akan mengirim data acak ke Broker setiap 2 detik.</p>
+            
+            <button class="btn-start" id="btn-start" onclick="startSensors()">Mulai Sensor</button>
+            <button class="btn-stop" id="btn-stop" onclick="stopSensors()" style="display: none;">Hentikan Sensor</button>
+            
+            <div id="pub-log" style="margin-top: 15px; font-family: monospace; color: #00d2ff; font-size: 12px;"></div>
+        </div>
+
+        <div class="panel">
+            <h3 style="color: #00ff88;">💻 Layar Admin (Subscriber)</h3>
+            <p style="font-size: 14px; color: #ccc;">Pilih metrik yang ingin dipantau secara real-time:</p>
+            
+            <div>
+                <label><input type="checkbox" onchange="toggleSub('Suhu', this.checked)"> Suhu (°C)</label>
+                <label><input type="checkbox" onchange="toggleSub('CPU', this.checked)"> CPU (%)</label>
+                <label><input type="checkbox" onchange="toggleSub('RAM', this.checked)"> RAM (GB)</label>
+            </div>
+
+            <div class="metric-box" id="display-Suhu" style="border-left: 5px solid #ff3366;">Suhu: -- °C</div>
+            <div class="metric-box" id="display-CPU" style="border-left: 5px solid #00d2ff;">CPU: -- %</div>
+            <div class="metric-box" id="display-RAM" style="border-left: 5px solid #00ff88;">RAM: -- GB</div>
+        </div>
+    </div>
+
+    <script>
+        const ws = new WebSocket('ws://localhost:8080');
+        const statusEl = document.getElementById('connection-status');
+        let sensorInterval;
+
+        // --- MANAJEMEN KONEKSI ---
+        ws.onopen = () => {
+            statusEl.textContent = "🟢 Terhubung ke Node.js Broker";
+            statusEl.className = "connected";
+        };
+
+        ws.onclose = () => {
+            statusEl.textContent = "🔴 Terputus dari Broker";
+            statusEl.className = "disconnected";
+            stopSensors();
+        };
+
+        // --- LOGIKA SUBSCRIBER (PENERIMA) ---
+        // Menangani pesan yang datang dari Broker
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            const displayBox = document.getElementById(`display-${data.topic}`);
+            
+            if (displayBox) {
+                let unit = data.topic === 'Suhu' ? '°C' : data.topic === 'CPU' ? '%' : 'GB';
+                displayBox.textContent = `${data.topic}: ${data.payload} ${unit}`;
+                
+                // Efek kedip saat data masuk
+                displayBox.style.opacity = 0.5;
+                setTimeout(() => displayBox.style.opacity = 1, 200);
+            }
+        };
+
+        function toggleSub(topic, isSubscribed) {
+            const action = isSubscribed ? 'subscribe' : 'unsubscribe';
+            ws.send(JSON.stringify({ action, topic }));
+            
+            // Reset tampilan jika unsubscribe
+            if (!isSubscribed) {
+                document.getElementById(`display-${topic}`).textContent = `${topic}: --`;
+            }
+        }
+
+        // --- LOGIKA PUBLISHER (PENGIRIM SENSOR) ---
+        function startSensors() {
+            document.getElementById('btn-start').style.display = 'none';
+            document.getElementById('btn-stop').style.display = 'block';
+
+            sensorInterval = setInterval(() => {
+                // Generate data acak
+                const temp = (Math.random() * 40 + 40).toFixed(1); // 40.0 - 80.0 C
+                const cpu = (Math.random() * 100).toFixed(0);      // 0 - 100 %
+                const ram = (Math.random() * 16).toFixed(1);       // 0 - 16 GB
+
+                // Publish ke broker (Perangkat tidak tahu siapa yang memantau)
+                ws.send(JSON.stringify({ action: 'publish', topic: 'Suhu', payload: temp }));
+                ws.send(JSON.stringify({ action: 'publish', topic: 'CPU', payload: cpu }));
+                ws.send(JSON.stringify({ action: 'publish', topic: 'RAM', payload: ram }));
+
+                document.getElementById('pub-log').innerHTML = `Memancarkan metrik terbaru...<br>Suhu: ${temp} | CPU: ${cpu} | RAM: ${ram}`;
+            }, 2000); // Kirim setiap 2 detik
+        }
+
+        function stopSensors() {
+            clearInterval(sensorInterval);
+            document.getElementById('btn-start').style.display = 'block';
+            document.getElementById('btn-stop').style.display = 'none';
+            document.getElementById('pub-log').innerHTML = "Sensor dihentikan.";
+        }
+    </script>
+</body>
+</html>
