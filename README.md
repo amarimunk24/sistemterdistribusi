@@ -4,11 +4,11 @@ Proyek ini adalah simulasi **Sistem Monitoring Perangkat (Device Monitoring)** w
 
 ## ✨ Fitur Utama
 
-* **1. Komunikasi Real-Time:** Menggunakan protokol WebSockets (`ws`) untuk pengiriman data tanpa *delay* dan tanpa *polling*.
-* **2. Arsitektur Pub/Sub Terdekopling:** *Publisher* (Sensor) dan *Subscriber* (Dashboard Admin) tidak saling terhubung langsung, melainkan dikelola secara terpusat oleh *Message Broker*.
-* **3. Routing Berbasis Topik:** Pesan dikirimkan secara spesifik berdasarkan topik metrik (`Suhu`, `CPU`, `RAM`).
-* **4. Simulasi Otomatis:** Dilengkapi dengan generator data acak untuk mensimulasikan sensor perangkat IoT/Server yang terus memancarkan metrik.
-* **5. Dashboard Interaktif:** Klien dapat secara dinamis berlangganan (*subscribe*) atau berhenti berlangganan (*unsubscribe*) dari metrik tertentu kapan saja.
+* **Komunikasi Real-Time:** Menggunakan protokol WebSockets (`ws`) untuk pengiriman data tanpa *delay* dan tanpa *polling*.
+* **Arsitektur Pub/Sub Terdekopling:** *Publisher* (Sensor) dan *Subscriber* (Dashboard Admin) tidak saling terhubung langsung, melainkan dikelola secara terpusat oleh *Message Broker*.
+* **Routing Berbasis Topik:** Pesan dikirimkan secara spesifik berdasarkan topik metrik (`Suhu`, `CPU`, `RAM`).
+* **Simulasi Otomatis:** Dilengkapi dengan generator data acak untuk mensimulasikan sensor perangkat IoT/Server yang terus memancarkan metrik.
+* **Dashboard Interaktif:** Klien dapat secara dinamis berlangganan (*subscribe*) atau berhenti berlangganan (*unsubscribe*) dari metrik tertentu kapan saja.
 
 ## 🛠️ Prasyarat (Prerequisites)
 
